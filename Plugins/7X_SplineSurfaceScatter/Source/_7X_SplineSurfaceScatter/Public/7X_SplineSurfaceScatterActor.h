@@ -249,12 +249,15 @@ public:
 		meta=(DisplayName="运行时开始时生成"))
 	bool bGenerateOnBeginPlay = true;
 
-	/**
-	 * 场景中的排除 Actor。候选点落入其球状包围范围时不会生成实例。
-	 * 对 SphereComponent 会优先使用真实球体半径。
-	 */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="07 排除区域",
-		meta=(DisplayName="排除球体/模型 Actor"))
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="07 排除区域", meta=(DisplayName="启用指定物体避让"))
+	bool bEnableActorExclusion = true;
+
+	/** 开启后将排除区域沿世界 Z 轴贯穿，关闭后只检查三维范围。 */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="07 排除区域", meta=(DisplayName="按地面投影避让", EditCondition="bEnableActorExclusion"))
+	bool bProjectExclusionsToGround = true;
+
+	/** 使用吸管选择关卡物体。可添加多个，不需要启用碰撞。 */
+	UPROPERTY(EditInstanceOnly, BlueprintReadWrite, Category="07 排除区域", meta=(DisplayName="排除球体/模型 Actor", EditCondition="bEnableActorExclusion"))
 	TArray<TObjectPtr<AActor>> ExclusionActors;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="07 排除区域",
@@ -354,7 +357,6 @@ private:
 		int32 SlotIndex,
 		int32 PartIndex,
 		UStaticMesh* Mesh);
-	bool IsLocationInsideExclusion(const FVector& WorldLocation) const;
 
 	bool BuildBoundaryPolygon(TArray<FVector2D>& OutPolygon, FVector& OutPlaneNormal,
 		FVector& OutAxisU, FVector& OutAxisV) const;

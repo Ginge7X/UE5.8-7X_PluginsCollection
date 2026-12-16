@@ -236,6 +236,10 @@ A7X_SplineGenerateActor::A7X_SplineGenerateActor()
 	CloneSpline->AddSplinePoint(FVector(-250.0f, 0.0f, 0.0f), ESplineCoordinateSpace::Local, false);
 	CloneSpline->AddSplinePoint(FVector(300.0f, 0.0f, 0.0f), ESplineCoordinateSpace::Local, false);
 	CloneSpline->AddSplinePoint(FVector(850.0f, 0.0f, 0.0f), ESplineCoordinateSpace::Local, false);
+	for (int32 Index = 0; Index < CloneSpline->GetNumberOfSplinePoints(); ++Index)
+	{
+		CloneSpline->SetSplinePointType(Index, ESplinePointType::Linear, false);
+	}
 	CloneSpline->UpdateSpline();
 
 	MeshSlots.Emplace();

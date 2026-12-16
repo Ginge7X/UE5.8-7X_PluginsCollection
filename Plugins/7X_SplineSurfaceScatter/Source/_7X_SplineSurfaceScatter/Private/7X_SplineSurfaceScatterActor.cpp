@@ -420,50 +420,6 @@ UInstancedStaticMeshComponent* A7X_SplineSurfaceScatterActor::CreateInstanceComp
 	return Component;
 }
 
-bool A7X_SplineSurfaceScatterActor::IsLocationInsideExclusion(const FVector& WorldLocation) const
-{
-	const float Padding = FMath::Max(ExclusionPadding, 0.0f);
-	constexpr float ExclusionContactTolerance = 1.0f;
-	for (const TObjectPtr<AActor>& ExclusionActor : ExclusionActors)
-	{
-		if (!IsValid(ExclusionActor))
-		{
-			continue;
-		}
-
-		TArray<USphereComponent*> SphereComponents;
-		ExclusionActor->GetComponents<USphereComponent>(SphereComponents);
-		for (const USphereComponent* SphereComponent : SphereComponents)
-		{
-			if (!SphereComponent || !SphereComponent->IsRegistered())
-			{
-				continue;
-			}
-
-			const float Radius =
-				SphereComponent->GetScaledSphereRadius() + Padding + ExclusionContactTolerance;
-			if (FVector::DistSquared(WorldLocation, SphereComponent->GetComponentLocation()) <=
-				FMath::Square(Radius))
-			{
-				return true;
-			}
-		}
-
-		FVector BoundsOrigin = FVector::ZeroVector;
-		FVector BoundsExtent = FVector::ZeroVector;
-		ExclusionActor->GetActorBounds(false, BoundsOrigin, BoundsExtent);
-		const float SphereRadius =
-			FMath::Max(BoundsExtent.GetMax(), 0.0f) + Padding + ExclusionContactTolerance;
-		if (SphereRadius > 0.0f &&
-			FVector::DistSquared(WorldLocation, BoundsOrigin) <= FMath::Square(SphereRadius))
-		{
-			return true;
-		}
-	}
-
-	return false;
-}
-
 bool A7X_SplineSurfaceScatterActor::BuildBoundaryPolygon(
 	TArray<FVector2D>& OutPolygon,
 	FVector& OutPlaneNormal,
@@ -686,6 +642,59 @@ void A7X_SplineSurfaceScatterActor::Regenerate()
 	FCollisionQueryParams QueryParams;
 	QueryParams.bTraceComplex = bTraceComplex;
 	QueryParams.AddIgnoredActor(this);
+
+	// Cache the selected geometry once per rebuild, independently of instance spacing.
+	TArray<FSphere> ExcludedSpheres;
+	TArray<FBox> ExcludedBoxes;
+	const double Padding = FMath::Max(0.f, ExclusionPadding);
+	if (bEnableActorExclusion)
+	{
+		for (AActor* Target : ExclusionActors)
+		{
+			if (!IsValid(Target) || Target == this) continue;
+			QueryParams.AddIgnoredActor(Target);
+			TInlineComponentArray<USphereComponent*> Spheres(Target);
+			const int32 Previous = ExcludedSpheres.Num();
+			for (const USphereComponent* Sphere : Spheres)
+			{
+				if (Sphere->IsRegistered())
+				{
+					ExcludedSpheres.Emplace(Sphere->GetComponentLocation(), Sphere->GetScaledSphereRadius() + Padding);
+				}
+			}
+			if (ExcludedSpheres.Num() != Previous) continue;
+
+			const FBox Box = Target->GetComponentsBoundingBox(true);
+			if (!Box.IsValid) continue;
+			const AStaticMeshActor* MeshActor = Cast<AStaticMeshActor>(Target);
+			const UStaticMesh* Mesh = MeshActor ? MeshActor->GetStaticMeshComponent()->GetStaticMesh() : nullptr;
+			if (Mesh && Mesh->GetPathName() == TEXT("/Engine/BasicShapes/Sphere.Sphere"))
+			{
+				const auto* Component = MeshActor->GetStaticMeshComponent();
+				const auto Bounds = Mesh->GetBounds();
+				ExcludedSpheres.Emplace(Component->GetComponentTransform().TransformPosition(Bounds.Origin),
+					Bounds.BoxExtent.GetMax() * Component->GetComponentScale().GetAbsMax() + Padding);
+			}
+			else
+			{
+				ExcludedBoxes.Add(Box.ExpandBy(Padding));
+			}
+		}
+	}
+	auto IntersectsExclusion = [&](const FBox& Instance)
+	{
+		for (const FSphere& Sphere : ExcludedSpheres)
+		{
+			FVector Point = Sphere.Center;
+			if (bProjectExclusionsToGround) Point.Z = Instance.GetCenter().Z;
+			if (Instance.ComputeSquaredDistanceToPoint(Point) <= FMath::Square(Sphere.W)) return true;
+		}
+		for (const FBox& Box : ExcludedBoxes)
+		{
+			if (bProjectExclusionsToGround ? Box.IntersectXY(Instance) : Box.Intersect(Instance)) return true;
+		}
+		return false;
+	};
 	int32 ComponentCursor = 0;
 
 	struct FPlacedLayerPoint
@@ -1007,7 +1016,7 @@ void A7X_SplineSurfaceScatterActor::Regenerate()
 					LocalHitLocation = ComponentTransform.InverseTransformPosition(WorldHitLocation);
 				}
 
-				if (IsLocationInsideExclusion(WorldHitLocation))
+				if (IntersectsExclusion(FBox(WorldHitLocation, WorldHitLocation)))
 				{
 					++SkippedByExclusionVolume;
 					continue;
@@ -1061,6 +1070,18 @@ void A7X_SplineSurfaceScatterActor::Regenerate()
 					InstanceRotation,
 					LocalHitLocation + LocalOffset,
 					InstanceScale);
+
+				// Reject the whole clone before adding any of its mesh parts.
+				if ((!ExcludedSpheres.IsEmpty() || !ExcludedBoxes.IsEmpty()) &&
+					RuntimeSlot.Parts.ContainsByPredicate([&](const auto& Part)
+					{
+						const FTransform PartWorld = (RootInstanceTransform * Part.RelativeTransform) * ComponentTransform;
+						return IntersectsExclusion(Part.Mesh->GetBounds().GetBox().TransformBy(PartWorld));
+					}))
+				{
+					++SkippedByExclusionVolume;
+					continue;
+				}
 
 				for (int32 PartIndex = 0; PartIndex < RuntimeSlot.Parts.Num(); ++PartIndex)
 				{
