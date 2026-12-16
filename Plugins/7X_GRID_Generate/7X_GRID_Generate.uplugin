@@ -1,0 +1,18 @@
+{
+	"FileVersion": 3,
+	"Version": 2,
+	"VersionName": "2.0.0",
+	"FriendlyName": "7X 网格排列克隆生成器",
+	"Description": "参考 C4D 网格排列克隆的 UE 模型网格克隆插件，支持数量、端点尺寸、间距、遍历顺序、多模型插槽及迭代、参数混合、随机分配。",
+	"Category": "世界创建",
+	"CreatedBy": "Codex",
+	"CanContainContent": true,
+	"Installed": true,
+	"Modules": [
+		{
+			"Name": "_7X_GRID_Generate",
+			"Type": "Runtime",
+			"LoadingPhase": "Default"
+		}
+	]
+}

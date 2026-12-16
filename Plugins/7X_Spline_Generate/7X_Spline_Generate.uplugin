@@ -1,0 +1,18 @@
+{
+	"FileVersion": 3,
+	"Version": 2,
+	"VersionName": "1.1.0",
+	"FriendlyName": "7X 样条克隆生成器",
+	"Description": "沿开放或闭合样条克隆多个可独立配置的模型，并支持随机变换、地面吸附、体积避让、排除区域与静态网格烘焙。",
+	"Category": "世界创建",
+	"CreatedBy": "Codex",
+	"CanContainContent": true,
+	"Installed": true,
+	"Modules": [
+		{
+			"Name": "_7X_Spline_Generate",
+			"Type": "Runtime",
+			"LoadingPhase": "Default"
+		}
+	]
+}

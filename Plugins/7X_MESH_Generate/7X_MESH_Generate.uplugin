@@ -1,0 +1,18 @@
+{
+	"FileVersion": 3,
+	"Version": 12,
+	"VersionName": "12.0.0",
+	"FriendlyName": "7X 模型表面克隆生成器",
+	"Description": "全新重写的 C4D 对象克隆式模型表面克隆插件：表面随机、点、多边形中心三种分布，多个模型插槽支持迭代、混合、随机；多边形中心+迭代按采样顺序循环生成规律交错图案。不含地面吸附、避让与烘焙。",
+	"Category": "世界创建",
+	"CreatedBy": "Hunyuan",
+	"CanContainContent": true,
+	"Installed": true,
+	"Modules": [
+		{
+			"Name": "_7X_MESH_Generate",
+			"Type": "Runtime",
+			"LoadingPhase": "Default"
+		}
+	]
+}

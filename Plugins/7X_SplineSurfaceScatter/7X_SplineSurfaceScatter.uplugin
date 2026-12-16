@@ -1,0 +1,18 @@
+{
+	"FileVersion": 3,
+	"Version": 8,
+	"VersionName": "8.0.1",
+	"FriendlyName": "7X 样条表面散布器",
+	"Description": "7X V8 最终版：按模型旋转缩放后的实际体积避让，支持多层与同层随机散布、吸附开关、排除区域和静态网格烘焙。",
+	"Category": "世界创建",
+	"CreatedBy": "Codex",
+	"CanContainContent": true,
+	"Installed": true,
+	"Modules": [
+		{
+			"Name": "_7X_SplineSurfaceScatter",
+			"Type": "Runtime",
+			"LoadingPhase": "Default"
+		}
+	]
+}

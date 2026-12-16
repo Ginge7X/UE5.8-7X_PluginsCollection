@@ -1,0 +1,18 @@
+{
+	"FileVersion": 3,
+	"Version": 16,
+	"VersionName": "9.2.2",
+	"FriendlyName": "7X AI 贴图风格化与PBR材质生成",
+	"Description": "紧凑双栏材质风格化面板：窄窗口仍左侧参数、右侧两列预设，独立滚动。左侧控件自适应排列，支持高 DPI 紧凑显示与按钮换行。保留九种风格、工艺深度、透明贴花、无缝贴图与 PBR 材质生成。",
+	"Category": "材质",
+	"CreatedBy": "Codex",
+	"CanContainContent": true,
+	"Installed": true,
+	"Modules": [
+		{
+			"Name": "_7X_AI_Stylize",
+			"Type": "Editor",
+			"LoadingPhase": "PostEngineInit"
+		}
+	]
+}
